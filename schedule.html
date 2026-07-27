@@ -1,0 +1,741 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Schedule - Mobile-Friendly Timetable Maker</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%234f46e5'/%3E%3Cpath d='M8 10h16M8 16h16M8 22h10' stroke='%23ffffff' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+    <style>
+        :root {
+            --primary: #4f46e5;
+            --primary-hover: #4338ca;
+            --bg-color: #f8fafc;
+            --card-bg: #ffffff;
+            --text-main: #1e293b;
+            --text-muted: #64748b;
+            --border-color: #e2e8f0;
+            --danger: #ef4444;
+            --tag-bg: #e0e7ff;
+            --tag-text: #312e81;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        header {
+            background-color: var(--card-bg);
+            border-bottom: 1px solid var(--border-color);
+            padding: 1.25rem 1rem;
+            text-align: center;
+        }
+
+        header h1 {
+            font-size: 1.6rem;
+            color: var(--primary);
+            margin-bottom: 0.15rem;
+        }
+
+        header p {
+            color: var(--text-muted);
+            font-size: 0.85rem;
+        }
+
+        .app-container {
+            max-width: 1400px;
+            margin: 1rem auto;
+            padding: 0 1rem;
+            width: 100%;
+            display: grid;
+            grid-template-columns: 320px 1fr;
+            gap: 1.5rem;
+            flex: 1;
+        }
+
+        @media (max-width: 1024px) {
+            .app-container {
+                grid-template-columns: 1fr;
+                gap: 1rem;
+                margin: 0.5rem auto;
+                padding: 0 0.5rem;
+            }
+        }
+
+        .sidebar {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .control-panel {
+            background-color: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 1.25rem;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+        }
+
+        .control-panel h2 {
+            font-size: 1.05rem;
+            margin-bottom: 0.75rem;
+            border-bottom: 2px solid var(--border-color);
+            padding-bottom: 0.3rem;
+        }
+
+        .form-group {
+            margin-bottom: 0.75rem;
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 0.8rem;
+            font-weight: 600;
+            margin-bottom: 0.3rem;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 0.6rem;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            font-size: 0.9rem;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        .form-group input:focus {
+            border-color: var(--primary);
+        }
+
+        .time-group {
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+        }
+
+        .btn {
+            width: 100%;
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            padding: 0.65rem;
+            border-radius: 8px;
+            font-weight: 600;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+
+        .btn:active {
+            background-color: var(--primary-hover);
+        }
+
+        .btn-secondary {
+            background-color: #0ea5e9;
+            width: auto;
+            padding: 0.5rem 1rem;
+            font-size: 0.85rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+        }
+
+        .btn-secondary:hover {
+            background-color: #0284c7;
+        }
+
+        .section-header-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid var(--border-color);
+            padding-bottom: 0.4rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .section-header-row h2 {
+            border-bottom: none;
+            padding-bottom: 0;
+            margin-bottom: 0;
+        }
+
+        .subjects-list, .periods-list {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 0.4rem;
+            max-height: 160px;
+            overflow-y: auto;
+            margin-top: 0.4rem;
+        }
+
+        .draggable-subject, .period-item {
+            background-color: var(--tag-bg);
+            color: var(--tag-text);
+            padding: 0.55rem 0.7rem;
+            border-radius: 6px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border: 1px solid #c7d2fe;
+        }
+
+        .draggable-subject {
+            cursor: grab;
+            user-select: none;
+            touch-action: none;
+        }
+
+        .draggable-subject:active {
+            cursor: grabbing;
+        }
+
+        .period-item {
+            background-color: #f1f5f9;
+            color: var(--text-main);
+            border-color: var(--border-color);
+        }
+
+        .period-item span {
+            font-weight: normal;
+            font-size: 0.7rem;
+            color: var(--text-muted);
+            display: block;
+        }
+
+        .timetable-section {
+            background-color: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 1.25rem;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .instructions {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            margin-bottom: 1rem;
+        }
+
+        .table-responsive-wrapper {
+            width: 100%;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+        }
+
+        /* Matrix Table Styling */
+        .matrix-table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 650px;
+        }
+
+        .matrix-table th, 
+        .matrix-table td {
+            border: 1px solid var(--border-color);
+            padding: 0.5rem;
+            text-align: left;
+            vertical-align: top;
+        }
+
+        .matrix-table th {
+            background-color: #f8fafc;
+            color: var(--primary);
+            font-weight: 600;
+            text-transform: uppercase;
+            font-size: 0.75rem;
+            letter-spacing: 0.05em;
+            text-align: center;
+        }
+
+        .matrix-table td.period-header-col {
+            background-color: #f8fafc;
+            font-weight: 600;
+            font-size: 0.8rem;
+            width: 130px;
+            text-align: center;
+            vertical-align: middle;
+        }
+
+        .matrix-table td.period-header-col span {
+            display: block;
+            color: var(--text-muted);
+            font-size: 0.65rem;
+            font-weight: normal;
+            margin-top: 0.1rem;
+        }
+
+        .matrix-cell {
+            min-height: 70px;
+            min-width: 100px;
+            position: relative;
+            background-color: #ffffff;
+            transition: background-color 0.15s, border-color 0.15s;
+        }
+
+        .matrix-cell.drag-over {
+            background-color: #eef2ff;
+            border: 2px dashed var(--primary);
+        }
+
+        .cell-event {
+            background-color: var(--tag-bg);
+            border-left: 3px solid var(--primary);
+            padding: 0.35rem 0.45rem;
+            border-radius: 4px;
+            font-size: 0.8rem;
+            position: relative;
+            margin-bottom: 0.25rem;
+        }
+
+        .cell-event strong {
+            display: block;
+            color: var(--tag-text);
+            padding-right: 1rem;
+            word-break: break-word;
+        }
+
+        .delete-btn {
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            cursor: pointer;
+            font-size: 0.85rem;
+            line-height: 1;
+            padding: 0.2rem;
+        }
+
+        .delete-btn:hover {
+            color: var(--danger);
+        }
+
+        .cell-event .delete-btn {
+            position: absolute;
+            top: 0.15rem;
+            right: 0.2rem;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 2rem;
+            color: var(--text-muted);
+            font-style: italic;
+            font-size: 0.85rem;
+        }
+
+        .touch-ghost {
+            position: fixed;
+            pointer-events: none;
+            z-index: 9999;
+            background-color: var(--tag-bg);
+            color: var(--tag-text);
+            padding: 0.5rem 0.75rem;
+            border-radius: 6px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            border: 1px solid var(--primary);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            transform: translate(-50%, -50%);
+            display: none;
+        }
+
+        /* Print Styles for Exporting to PDF cleanly */
+        @media print {
+            body {
+                background-color: white;
+            }
+            header, .sidebar, .instructions, .delete-btn, .btn {
+                display: none !important;
+            }
+            .app-container {
+                display: block;
+                margin: 0;
+                padding: 0;
+                max-width: 100%;
+            }
+            .timetable-section {
+                border: none;
+                box-shadow: none;
+                padding: 0;
+            }
+            .table-responsive-wrapper {
+                overflow: visible;
+                border: none;
+            }
+            .matrix-table {
+                min-width: 100%;
+            }
+            .cell-event {
+                border: 1px solid #c7d2fe;
+                background-color: #f0f3ff !important;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>Schedule</h1>
+        <p>Mobile-Friendly Timetable Maker</p>
+    </header>
+
+    <main class="app-container">
+        <!-- Sidebar Controls -->
+        <div class="sidebar">
+            <!-- Step 1: Manage Subjects -->
+            <section class="control-panel">
+                <h2>1. Add Subjects</h2>
+                <form id="subject-form">
+                    <div class="form-group">
+                        <label for="subject-name">Subject Name</label>
+                        <input type="text" id="subject-name" required placeholder="e.g., Mathematics">
+                    </div>
+                    <button type="submit" class="btn">Add Subject</button>
+                </form>
+                <div>
+                    <label style="font-size: 0.8rem; font-weight: 600; margin-top: 0.75rem; display:block;">Drag subjects below:</label>
+                    <ul id="subjects-list" class="subjects-list">
+                        <!-- Populated via JS -->
+                    </ul>
+                </div>
+            </section>
+
+            <!-- Step 2: Setup Periods -->
+            <section class="control-panel">
+                <h2>2. Setup Periods</h2>
+                <form id="period-form">
+                    <div class="form-group">
+                        <label for="period-name">Period Name</label>
+                        <input type="text" id="period-name" required placeholder="e.g., Period 1">
+                    </div>
+                    <div class="form-group">
+                        <label>Time Slot</label>
+                        <div class="time-group">
+                            <input type="time" id="period-start" required>
+                            <span>to</span>
+                            <input type="time" id="period-end" required>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn">Add Period Slot</button>
+                </form>
+                <div>
+                    <label style="font-size: 0.8rem; font-weight: 600; margin-top: 0.75rem; display:block;">Configured Periods:</label>
+                    <ul id="periods-list" class="periods-list">
+                        <!-- Populated via JS -->
+                    </ul>
+                </div>
+            </section>
+        </div>
+
+        <!-- Timetable Matrix Display -->
+        <section class="timetable-section">
+            <div class="section-header-row">
+                <h2>3. Master Timetable Grid</h2>
+                <button class="btn btn-secondary" onclick="exportToPDF()">
+                    📄 Export to PDF
+                </button>
+            </div>
+            <p class="instructions">Drag and drop subjects into your weekly time slots, then export your final schedule.</p>
+            <div class="table-responsive-wrapper" id="grid-container">
+                <!-- Populated via JS -->
+            </div>
+        </section>
+    </main>
+
+    <div id="touch-ghost" class="touch-ghost"></div>
+
+    <script>
+        const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+        
+        let subjects = JSON.parse(localStorage.getItem('schedule_subjects')) || ['Mathematics', 'Physics', 'English', 'Chemistry', 'Biology'];
+        
+        let periods = JSON.parse(localStorage.getItem('schedule_periods')) || [
+            { id: 'p1', name: 'Period 1', startTime: '08:00', endTime: '08:45' },
+            { id: 'p2', name: 'Period 2', startTime: '08:45', endTime: '09:30' },
+            { id: 'p3', name: 'Break', startTime: '09:30', endTime: '10:00' },
+            { id: 'p4', name: 'Period 3', startTime: '10:00', endTime: '10:45' }
+        ];
+
+        let timetableEntries = JSON.parse(localStorage.getItem('schedule_entries')) || [];
+
+        const subjectForm = document.getElementById('subject-form');
+        const periodForm = document.getElementById('period-form');
+        const subjectsList = document.getElementById('subjects-list');
+        const periodsList = document.getElementById('periods-list');
+        const gridContainer = document.getElementById('grid-container');
+        const touchGhost = document.getElementById('touch-ghost');
+
+        let draggedSubjectName = null;
+
+        function initApp() {
+            renderSubjectsList();
+            renderPeriodsList();
+            renderMatrixGrid();
+        }
+
+        function renderSubjectsList() {
+            subjectsList.innerHTML = '';
+            if (subjects.length === 0) {
+                subjectsList.innerHTML = '<li class="draggable-subject" style="justify-content:center; background: #f1f5f9; color:var(--text-muted); cursor:default; border:none; font-style:italic;">No subjects added yet</li>';
+                return;
+            }
+
+            subjects.forEach(sub => {
+                const li = document.createElement('li');
+                li.className = 'draggable-subject';
+                li.draggable = true;
+                li.innerHTML = `
+                    <span>⠿ ${escapeHTML(sub)}</span>
+                    <button class="delete-btn" onclick="deleteSubject('${escapeHTML(sub)}')">&times;</button>
+                `;
+
+                li.addEventListener('dragstart', (e) => {
+                    e.dataTransfer.setData('text/plain', sub);
+                });
+
+                li.addEventListener('touchstart', (e) => {
+                    draggedSubjectName = sub;
+                    const touch = e.touches[0];
+                    touchGhost.textContent = `⠿ ${sub}`;
+                    touchGhost.style.display = 'block';
+                    touchGhost.style.left = `${touch.clientX}px`;
+                    touchGhost.style.top = `${touch.clientY}px`;
+                }, { passive: true });
+
+                li.addEventListener('touchmove', (e) => {
+                    if (!draggedSubjectName) return;
+                    const touch = e.touches[0];
+                    touchGhost.style.left = `${touch.clientX}px`;
+                    touchGhost.style.top = `${touch.clientY}px`;
+
+                    const elem = document.elementFromPoint(touch.clientX, touch.clientY);
+                    document.querySelectorAll('.matrix-cell').forEach(c => c.classList.remove('drag-over'));
+                    const cell = elem ? elem.closest('.matrix-cell') : null;
+                    if (cell) cell.classList.add('drag-over');
+                }, { passive: true });
+
+                li.addEventListener('touchend', (e) => {
+                    touchGhost.style.display = 'none';
+                    document.querySelectorAll('.matrix-cell').forEach(c => c.classList.remove('drag-over'));
+
+                    const touch = e.changedTouches[0];
+                    const elem = document.elementFromPoint(touch.clientX, touch.clientY);
+                    const cell = elem ? elem.closest('.matrix-cell') : null;
+
+                    if (cell && draggedSubjectName) {
+                        const day = cell.getAttribute('data-day');
+                        const periodId = cell.getAttribute('data-period-id');
+                        if (day && periodId) {
+                            addEntry(day, periodId, draggedSubjectName);
+                        }
+                    }
+                    draggedSubjectName = null;
+                });
+
+                subjectsList.appendChild(li);
+            });
+        }
+
+        function renderPeriodsList() {
+            periodsList.innerHTML = '';
+            if (periods.length === 0) {
+                periodsList.innerHTML = '<li class="period-item" style="justify-content:center; color:var(--text-muted); border:none; font-style:italic;">No periods added yet</li>';
+                return;
+            }
+
+            periods.forEach(p => {
+                const li = document.createElement('li');
+                li.className = 'period-item';
+                li.innerHTML = `
+                    <div>
+                        <strong>${escapeHTML(p.name)}</strong>
+                        <span>${formatTime(p.startTime)} - ${formatTime(p.endTime)}</span>
+                    </div>
+                    <button class="delete-btn" onclick="deletePeriod('${p.id}')">&times;</button>
+                `;
+                periodsList.appendChild(li);
+            });
+        }
+
+        function renderMatrixGrid() {
+            if (periods.length === 0) {
+                gridContainer.innerHTML = '<div class="empty-state">Please define daily period slots in the sidebar first.</div>';
+                return;
+            }
+
+            let html = `<table class="matrix-table">
+                <thead>
+                    <tr>
+                        <th>Period / Time</th>`;
+            
+            days.forEach(day => {
+                html += `<th>${day}</th>`;
+            });
+            html += `</tr></thead><tbody>`;
+
+            periods.forEach(period => {
+                html += `<tr>
+                    <td class="period-header-col">
+                        ${escapeHTML(period.name)}
+                        <span>${formatTime(period.startTime)} - ${formatTime(period.endTime)}</span>
+                    </td>`;
+
+                days.forEach(day => {
+                    const matched = timetableEntries.filter(e => e.day === day && e.periodId === period.id);
+                    
+                    html += `<td class="matrix-cell" data-day="${day}" data-period-id="${period.id}">`;
+                    matched.forEach(item => {
+                        html += `
+                            <div class="cell-event">
+                                <button class="delete-btn" onclick="deleteEntry('${item.id}')">&times;</button>
+                                <strong>${escapeHTML(item.subject)}</strong>
+                            </div>
+                        `;
+                    });
+                    html += `</td>`;
+                });
+
+                html += `</tr>`;
+            });
+
+            html += `</tbody></table>`;
+            gridContainer.innerHTML = html;
+
+            const cells = gridContainer.querySelectorAll('.matrix-cell');
+            cells.forEach(cell => {
+                cell.addEventListener('dragover', (e) => {
+                    e.preventDefault();
+                    cell.classList.add('drag-over');
+                });
+
+                cell.addEventListener('dragleave', () => {
+                    cell.classList.remove('drag-over');
+                });
+
+                cell.addEventListener('drop', (e) => {
+                    e.preventDefault();
+                    cell.classList.remove('drag-over');
+                    const subjectName = e.dataTransfer.getData('text/plain');
+                    const day = cell.getAttribute('data-day');
+                    const periodId = cell.getAttribute('data-period-id');
+
+                    if (subjectName && day && periodId) {
+                        addEntry(day, periodId, subjectName);
+                    }
+                });
+            });
+        }
+
+        function addEntry(day, periodId, subjectName) {
+            const newEntry = {
+                id: 'e_' + Date.now() + Math.random().toString(36).substring(2, 5),
+                day,
+                periodId,
+                subject: subjectName
+            };
+            timetableEntries.push(newEntry);
+            saveAndRefresh();
+        }
+
+        window.exportToPDF = function() {
+            window.print();
+        }
+
+        subjectForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const name = document.getElementById('subject-name').value.trim();
+            if (name && !subjects.includes(name)) {
+                subjects.push(name);
+                saveAndRefresh();
+                subjectForm.reset();
+            }
+        });
+
+        periodForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const name = document.getElementById('period-name').value.trim();
+            const startTime = document.getElementById('period-start').value;
+            const endTime = document.getElementById('period-end').value;
+
+            if (startTime >= endTime) {
+                alert('End time must be later than start time.');
+                return;
+            }
+
+            const newPeriod = {
+                id: 'p_' + Date.now(),
+                name,
+                startTime,
+                endTime
+            };
+
+            periods.push(newPeriod);
+            periods.sort((a, b) => a.startTime.localeCompare(b.startTime));
+            saveAndRefresh();
+            periodForm.reset();
+        });
+
+        window.deleteSubject = function(subName) {
+            subjects = subjects.filter(s => s !== subName);
+            timetableEntries = timetableEntries.filter(e => e.subject !== subName);
+            saveAndRefresh();
+        }
+
+        window.deletePeriod = function(id) {
+            periods = periods.filter(p => p.id !== id);
+            timetableEntries = timetableEntries.filter(e => e.periodId !== id);
+            saveAndRefresh();
+        }
+
+        window.deleteEntry = function(id) {
+            timetableEntries = timetableEntries.filter(e => e.id !== id);
+            saveAndRefresh();
+        }
+
+        function saveAndRefresh() {
+            localStorage.setItem('schedule_subjects', JSON.stringify(subjects));
+            localStorage.setItem('schedule_periods', JSON.stringify(periods));
+            localStorage.setItem('schedule_entries', JSON.stringify(timetableEntries));
+            initApp();
+        }
+
+        function formatTime(timeStr) {
+            if (!timeStr) return '';
+            const [hours, minutes] = timeStr.split(':');
+            const h = parseInt(hours, 10);
+            const ampm = h >= 12 ? 'PM' : 'AM';
+            const formattedHours = h % 12 || 12;
+            return `${formattedHours}:${minutes} ${ampm}`;
+        }
+
+        function escapeHTML(str) {
+            return str.replace(/[&<>'"]/g, 
+                tag => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[tag] || tag)
+            );
+        }
+
+        initApp();
+    </script>
+</body>
+</html>
