@@ -156,6 +156,14 @@
             background-color: #0284c7;
         }
 
+        .btn-success {
+            background-color: #10b981;
+        }
+
+        .btn-success:hover {
+            background-color: #059669;
+        }
+
         .section-header-row {
             display: flex;
             justify-content: space-between;
@@ -163,12 +171,20 @@
             border-bottom: 2px solid var(--border-color);
             padding-bottom: 0.4rem;
             margin-bottom: 0.5rem;
+            flex-wrap: wrap;
+            gap: 0.5rem;
         }
 
         .section-header-row h2 {
             border-bottom: none;
             padding-bottom: 0;
             margin-bottom: 0;
+        }
+
+        .header-actions {
+            display: flex;
+            gap: 0.5rem;
+            flex-wrap: wrap;
         }
 
         .subjects-list, .periods-list {
@@ -242,7 +258,6 @@
             border-radius: 8px;
         }
 
-        /* Matrix Table Styling */
         .matrix-table {
             width: 100%;
             border-collapse: collapse;
@@ -358,7 +373,6 @@
             display: none;
         }
 
-        /* Print Styles for Exporting to PDF cleanly */
         @media print {
             body {
                 background-color: white;
@@ -403,6 +417,15 @@
     <main class="app-container">
         <!-- Sidebar Controls -->
         <div class="sidebar">
+            <!-- CSV Import Panel -->
+            <section class="control-panel">
+                <h2>Import Timetable</h2>
+                <div class="form-group" style="margin-bottom: 0;">
+                    <label for="csvFileInput">Upload CSV (Day, Period Name, Subject)</label>
+                    <input type="file" id="csvFileInput" accept=".csv" style="padding: 0.4rem; font-size: 0.8rem;">
+                </div>
+            </section>
+
             <!-- Step 1: Manage Subjects -->
             <section class="control-panel">
                 <h2>1. Add Subjects</h2>
@@ -452,11 +475,16 @@
         <section class="timetable-section">
             <div class="section-header-row">
                 <h2>3. Master Timetable Grid</h2>
-                <button class="btn btn-secondary" onclick="exportToPDF()">
-                    📄 Export to PDF
-                </button>
+                <div class="header-actions">
+                    <button class="btn btn-secondary btn-success" onclick="exportToCSV()">
+                        📥 Export CSV
+                    </button>
+                    <button class="btn btn-secondary" onclick="exportToPDF()">
+                        📄 Export to PDF
+                    </button>
+                </div>
             </div>
-            <p class="instructions">Drag and drop subjects into your weekly time slots, then export your final schedule.</p>
+            <p class="instructions">Drag and drop subjects into your weekly time slots, or import via CSV, then export your final schedule.</p>
             <div class="table-responsive-wrapper" id="grid-container">
                 <!-- Populated via JS -->
             </div>
@@ -485,6 +513,7 @@
         const periodsList = document.getElementById('periods-list');
         const gridContainer = document.getElementById('grid-container');
         const touchGhost = document.getElementById('touch-ghost');
+        const csvFileInput = document.getElementById('csvFileInput');
 
         let draggedSubjectName = null;
 
@@ -492,6 +521,99 @@
             renderSubjectsList();
             renderPeriodsList();
             renderMatrixGrid();
+        }
+
+        // CSV Import Handler Logic
+        csvFileInput.addEventListener('change', function(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const text = e.target.result;
+                parseCSVAndLoadTimetable(text);
+                csvFileInput.value = ''; // reset file input
+            };
+            reader.readAsText(file);
+        });
+
+        function parseCSVAndLoadTimetable(csvText) {
+            const lines = csvText.split(/\r\n|\n/);
+            let addedCount = 0;
+
+            lines.forEach((line) => {
+                if (!line.trim()) return;
+                const columns = line.split(',').map(val => val.trim().replace(/^["']|["']$/g, ''));
+                
+                // Expecting format: Day, Period Name, Subject
+                if (columns.length >= 3) {
+                    const day = columns[0];
+                    const periodName = columns[1];
+                    const subjectName = columns[2];
+
+                    if (days.includes(day)) {
+                        if (!subjects.includes(subjectName)) {
+                            subjects.push(subjectName);
+                        }
+
+                        let period = periods.find(p => p.name.toLowerCase() === periodName.toLowerCase());
+                        
+                        if (!period) {
+                            const newPeriodId = 'p_' + Date.now() + Math.random().toString(36).substring(2, 4);
+                            period = {
+                                id: newPeriodId,
+                                name: periodName,
+                                startTime: '08:00',
+                                endTime: '09:00'
+                            };
+                            periods.push(period);
+                        }
+
+                        const newEntry = {
+                            id: 'e_' + Date.now() + Math.random().toString(36).substring(2, 5),
+                            day: day,
+                            periodId: period.id,
+                            subject: subjectName
+                        };
+                        timetableEntries.push(newEntry);
+                        addedCount++;
+                    }
+                }
+            });
+
+            saveAndRefresh();
+            alert(`Successfully imported ${addedCount} timetable entries!`);
+        }
+
+        // CSV Export Handler Logic
+        window.exportToCSV = function() {
+            if (timetableEntries.length === 0) {
+                alert('No timetable entries to export!');
+                return;
+            }
+
+            let csvContent = "Day,Period Name,Subject\n";
+
+            timetableEntries.forEach(entry => {
+                const period = periods.find(p => p.id === entry.periodId);
+                const periodName = period ? period.name : 'Unknown';
+                
+                const row = [
+                    `"${entry.day}"`,
+                    `"${periodName}"`,
+                    `"${entry.subject}"`
+                ];
+                csvContent += row.join(",") + "\n";
+            });
+
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement("a");
+            link.setAttribute("href", url);
+            link.setAttribute("download", "timetable_schedule.csv");
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
         }
 
         function renderSubjectsList() {
